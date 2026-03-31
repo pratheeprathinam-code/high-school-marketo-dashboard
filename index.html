@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>High School Marketo Campaign Performance</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ===============================
+       Global Styles & Layout
+       =============================== */
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 20px;
+      color: #2c3e50;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 24px 28px 32px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .description {
+      text-align: center;
+      color: #555;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .controls select,
+    .controls button {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .controls button {
+      background-color: #2f80ed;
+      color: #fff;
+      border: none;
+    }
+
+    .controls button:hover {
+      background-color: #1c66c8;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    .chart-card {
+      padding: 16px;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .chart-title {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>High School Marketo Campaign Performance</h1>
+    <p class="description">
+      This dashboard provides an interactive overview of the High School–specific
+      Marketo campaign, including regional SMS performance and overall email engagement.
+      Use the filters and legend to explore the data.
+    </p>
+
+    <!-- ===============================
+         Controls (Filters + Download)
+         =============================== -->
+    <div class="controls">
+      <div>
+        <label for="metricSelect"><strong>Metric:</strong></label>
+        <select id="metricSelect">
+          <option value="Sent">Sent</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Clicks">Clicks</option>
+        </select>
+      </div>
+
+      <button id="downloadBtn">Download Main Chart as Image</button>
+    </div>
+
+    <!-- ===============================
+         Charts Layout
+         =============================== -->
+    <div class="charts-grid">
+      <!-- Main Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-title">Regional SMS Performance</div>
+        <canvas id="regionalChart"></canvas>
+      </div>
+
+      <!-- Secondary Donut Chart -->
+      <div class="chart-card">
+        <div class="chart-title">Email Engagement Breakdown</div>
+        <canvas id="emailChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================
+       Data extracted from Excel (embedded)
+       ===================================== */
+
+    // Regional SMS performance data
+    const regionalData = [
+      { region: "Adelaide", Sent: 529, Delivered: 453, Clicks: 20 },
+      { region: "Sydney & Canberra", Sent: 1692, Delivered: 1061, Clicks: 18 },
+      { region: "Melbourne", Sent: 1789, Delivered: 1457, Clicks: 19 }
+    ];
+
+    // Email performance summary
+    const emailSummary = {
+      Delivered: 12128,
+      Opened: 3389,
+      ClickedCTA: 29
+    };
+
+    /* =====================================
+       Main Bar Chart (Regional Performance)
+       ===================================== */
+
+    const ctxRegional = document.getElementById("regionalChart").getContext("2d");
+
+    let regionalChart = new Chart(ctxRegional, {
+      type: "bar",
+      data: {
+        labels: regionalData.map(d => d.region),
+        datasets: [{
+          label: "Sent",
+          data: regionalData.map(d => d.Sent),
+          backgroundColor: "#2f80ed"
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: {
+          duration: 800,
+          easing: "easeOutQuart"
+        },
+        plugins: {
+          legend: {
+            display: true
+          },
+          tooltip: {
+            enabled: true
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    /* =====================================
+       Metric Filter Interaction
+       ===================================== */
+
+    document.getElementById("metricSelect").addEventListener("change", e => {
+      const metric = e.target.value;
+
+      regionalChart.data.datasets[0].label = metric;
+      regionalChart.data.datasets[0].data = regionalData.map(d => d[metric]);
+
+      regionalChart.update();
+    });
+
+    /* =====================================
+       Secondary Donut Chart (Email)
+       ===================================== */
+
+    const ctxEmail = document.getElementById("emailChart").getContext("2d");
+
+    const emailChart = new Chart(ctxEmail, {
+      type: "doughnut",
+      data: {
+        labels: ["Delivered", "Opened", "CTA Clicks"],
+        datasets: [{
+          data: [
+            emailSummary.Delivered,
+            emailSummary.Opened,
+            emailSummary.ClickedCTA
+          ],
+          backgroundColor: ["#27ae60", "#f2c94c", "#eb5757"]
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: {
+          animateRotate: true,
+          duration: 900
+        },
+        plugins: {
+          legend: {
+            position: "bottom"
+          },
+          tooltip: {
+            enabled: true
+          }
+        }
+      }
+    });
+
+    /* =====================================
+       Download Chart as Image
+       ===================================== */
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.href = regionalChart.toBase64Image();
+      link.download = "High_School_Regional_SMS_Performance.png";
+      link.click();
+    });
+  </script>
+</body>
+</html>
